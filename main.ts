@@ -33,6 +33,7 @@ import {
   toMarkdown,
 } from './src/logic.ts';
 import type { Heading, RenderContext, Settings, TocItem, TocOptions } from './src/logic.ts';
+import { t } from './src/i18n.ts';
 import { moreDefinitions, renderMore } from './src/more-link.ts';
 
 const LANGUAGES = ['toc', 'table-of-contents'];
@@ -89,7 +90,7 @@ class TocBlock extends MarkdownRenderChild implements HoverParent {
     nav.toggleClass('is-framed', s.framed);
 
     if (!file || (!cache && !file.path.endsWith('.md'))) {
-      this.paint('unavailable', () => nav.createDiv({ cls: 'inline-toc-note', text: 'Table of contents is not available here.' }), force);
+      this.paint('unavailable', () => nav.createDiv({ cls: 'inline-toc-note', text: t('block.unavailable') }), force);
       return;
     }
     const headings: Heading[] = (cache?.headings ?? []).map((h) => ({ level: h.level, raw: h.heading, line: h.position.start.line }));
@@ -136,7 +137,7 @@ class TocBlock extends MarkdownRenderChild implements HoverParent {
         nav.toggleClass('is-collapsed', c);
         body.hidden = c;
         toggle.setAttr('aria-expanded', String(!c));
-        toggle.setAttr('aria-label', c ? 'Expand table of contents' : 'Collapse table of contents');
+        toggle.setAttr('aria-label', c ? t('block.expand') : t('block.collapse'));
         toggle.empty();
         setIcon(toggle, c ? 'chevron-right' : 'chevron-down');
         toggle.querySelector('svg')?.setAttr('aria-hidden', 'true');
@@ -150,14 +151,14 @@ class TocBlock extends MarkdownRenderChild implements HoverParent {
       header.addEventListener('dblclick', (ev) => ev.preventDefault());
       this.fill(body, items, opts, notes);
     } else {
-      nav.setAttr('aria-label', 'Table of contents');
+      nav.setAttr('aria-label', t('block.label'));
       nav.removeAttribute('aria-labelledby');
       this.fill(nav.createDiv({ cls: 'inline-toc-body', attr: { id: bodyId } }), items, opts, notes);
     }
   }
 
   private fill(body: HTMLElement, items: TocItem[], opts: TocOptions, notes: string[]) {
-    if (!items.length) body.createDiv({ cls: 'inline-toc-empty', text: 'No headings yet.' });
+    if (!items.length) body.createDiv({ cls: 'inline-toc-empty', text: t('block.empty') });
     else if (opts.style === 'inline') {
       const p = body.createDiv({ cls: 'inline-toc-inline' });
       items.filter((it) => it.depth === 0).forEach((it, n) => {
@@ -446,16 +447,16 @@ export default class InlineTOCPlugin extends Plugin {
     const text = editor.getValue();
     const r = refreshChanges(text, this.renderCtx());
     if (!r.blocks && r.orphans.length) {
-      new Notice(`The table of contents marker on line ${r.orphans[0] + 1} has no closing <!-- /inline-toc --> line.`);
+      new Notice(t('notice.noClosing', { line: r.orphans[0] + 1 }));
       return false;
     }
     const extra = r.warnings.length ? ` ${r.warnings.join(' ')}` : '';
     if (!r.changes.length) {
-      new Notice(`Table of contents is up to date.${extra}`);
+      new Notice(t('notice.upToDate', { extra }));
       return false;
     }
     editor.transaction({ changes: r.changes });
-    new Notice(`Refreshed ${r.changes.length === 1 ? 'the table of contents' : `${r.changes.length} tables of contents`}.${extra}`);
+    new Notice(r.changes.length === 1 ? t('notice.refreshedOne', { extra }) : t('notice.refreshedMany', { count: r.changes.length, extra }));
     return true;
   }
 
@@ -467,20 +468,20 @@ export default class InlineTOCPlugin extends Plugin {
   private addCommands() {
     this.addCommand({
       id: 'insert-live-toc',
-      name: 'Insert table of contents',
+      name: t('command.insert'),
       icon: 'list-tree',
       editorCallback: (editor) => this.insertBlock(editor, '```toc\n```'),
     });
 
     this.addCommand({
       id: 'insert-markdown-toc',
-      name: 'Insert Markdown table of contents',
+      name: t('command.insertMarkdown'),
       icon: 'list-ordered',
       editorCallback: (editor) => {
         const text = editor.getValue();
         if (findMarkedBlocks(text).blocks.length) {
           this.refreshMarkdown(editor);
-          new Notice('This note already has a table of contents. Refreshed it.');
+          new Notice(t('notice.alreadyHas'));
           return;
         }
         const line = editor.getCursor('to').line;
@@ -492,7 +493,7 @@ export default class InlineTOCPlugin extends Plugin {
 
     this.addCommand({
       id: 'refresh-markdown-toc',
-      name: 'Refresh Markdown tables of contents',
+      name: t('command.refreshMarkdown'),
       icon: 'refresh-cw',
       editorCheckCallback: (checking, editor) => {
         const r = findMarkedBlocks(editor.getValue());
@@ -504,7 +505,7 @@ export default class InlineTOCPlugin extends Plugin {
 
     this.addCommand({
       id: 'toggle-toc-mode',
-      name: 'Switch table of contents between live and Markdown',
+      name: t('command.toggleMode'),
       icon: 'repeat',
       editorCheckCallback: (checking, editor) => {
         const text = editor.getValue();
@@ -531,7 +532,7 @@ export default class InlineTOCPlugin extends Plugin {
 
     this.addCommand({
       id: 'insert-section-toc',
-      name: 'Insert table of contents for this section',
+      name: t('command.insertSection'),
       icon: 'list-plus',
       editorCheckCallback: (checking, editor) => {
         const text = editor.getValue();
@@ -552,7 +553,7 @@ export default class InlineTOCPlugin extends Plugin {
 
     this.addCommand({
       id: 'adopt-toc',
-      name: 'Adopt existing table of contents',
+      name: t('command.adopt'),
       icon: 'list-checks',
       editorCheckCallback: (checking, editor) => {
         const text = editor.getValue();
@@ -573,14 +574,14 @@ export default class InlineTOCPlugin extends Plugin {
         editor.transaction({
           changes: [{ from: { line: found.start, ch: 0 }, to: { line: found.end, ch: lines[found.end].length }, text: r.text }],
         });
-        new Notice('Adopted the table of contents; it will now stay up to date.');
+        new Notice(t('notice.adopted'));
         return true;
       },
     });
 
     this.addCommand({
       id: 'copy-toc',
-      name: 'Copy table of contents as Markdown',
+      name: t('command.copy'),
       icon: 'copy',
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
@@ -590,7 +591,7 @@ export default class InlineTOCPlugin extends Plugin {
         const opts = optionsFromSettings(this.settings);
         const { items } = layout(headings, opts, { stripNumbers: this.settings.stripNumbers });
         const md = toMarkdown(items, headings, opts, this.renderCtx().style).text;
-        void navigator.clipboard.writeText(md).then(() => new Notice(`Copied the table of contents (${items.length} headings).`));
+        void navigator.clipboard.writeText(md).then(() => new Notice(t('notice.copied', { count: items.length })));
         return true;
       },
     });
@@ -602,38 +603,38 @@ type Field =
   | { key: keyof Settings; name: string; desc?: string; kind: 'toggle' }
   | { key: keyof Settings; name: string; desc?: string; kind: 'dropdown'; options: Record<string, string> };
 
-const LEVELS = { '1': 'Heading 1', '2': 'Heading 2', '3': 'Heading 3', '4': 'Heading 4', '5': 'Heading 5', '6': 'Heading 6' };
+const LEVELS = { '1': t('option.level1'), '2': t('option.level2'), '3': t('option.level3'), '4': t('option.level4'), '5': t('option.level5'), '6': t('option.level6') };
 
 /** Shared by the declarative tab of Obsidian 1.13+ and the older `display()`. */
 const GROUPS: { heading: string; fields: Field[] }[] = [
   {
-    heading: 'Table of contents',
+    heading: t('heading.toc'),
     fields: [
-      { key: 'title', kind: 'text', name: 'Title', desc: 'Shown above the list. Leave empty for no title.' },
-      { key: 'min', kind: 'dropdown', name: 'Lowest heading level', options: LEVELS },
-      { key: 'max', kind: 'dropdown', name: 'Highest heading level', options: LEVELS },
-      { key: 'style', kind: 'dropdown', name: 'Style', options: { list: 'Bullets', numbered: 'Numbers', inline: 'Inline' } },
-      { key: 'format', kind: 'dropdown', name: 'Number format', desc: 'Used when the style is numbers.', options: { '1.2': '1.2', '1.2.': '1.2.', '1.': '1. (plain list)' } },
-      { key: 'skipH1', kind: 'dropdown', name: 'Leave out the note title', desc: 'Automatic leaves out a first heading 1 when it is the only one.', options: { auto: 'Automatic', yes: 'Always leave out heading 1', no: 'Never' } },
-      { key: 'exclude', kind: 'text', name: 'Exclude headings matching', desc: 'Plain text, or a regular expression such as /draft/i. Leave empty to include everything.' },
-      { key: 'stripNumbers', kind: 'toggle', name: 'Strip existing heading numbers', desc: 'When the style is numbers, drop numbers like 1.2 that the headings already start with.' },
+      { key: 'title', kind: 'text', name: t('setting.title.name'), desc: t('setting.title.desc') },
+      { key: 'min', kind: 'dropdown', name: t('setting.min.name'), options: LEVELS },
+      { key: 'max', kind: 'dropdown', name: t('setting.max.name'), options: LEVELS },
+      { key: 'style', kind: 'dropdown', name: t('setting.style.name'), options: { list: t('choice.bullets'), numbered: t('choice.numbers'), inline: t('choice.inline') } },
+      { key: 'format', kind: 'dropdown', name: t('setting.format.name'), desc: t('setting.format.desc'), options: { '1.2': '1.2', '1.2.': '1.2.', '1.': t('choice.plainList') } },
+      { key: 'skipH1', kind: 'dropdown', name: t('setting.skipH1.name'), desc: t('setting.skipH1.desc'), options: { auto: t('choice.auto'), yes: t('choice.alwaysSkip'), no: t('choice.never') } },
+      { key: 'exclude', kind: 'text', name: t('setting.exclude.name'), desc: t('setting.exclude.desc') },
+      { key: 'stripNumbers', kind: 'toggle', name: t('setting.stripNumbers.name'), desc: t('setting.stripNumbers.desc') },
     ],
   },
   {
-    heading: 'Live block',
+    heading: t('heading.live'),
     fields: [
-      { key: 'highlight', kind: 'toggle', name: 'Highlight the current section' },
-      { key: 'startCollapsed', kind: 'toggle', name: 'Start collapsed' },
-      { key: 'framed', kind: 'toggle', name: 'Show a frame', desc: 'A border and background around the block.' },
+      { key: 'highlight', kind: 'toggle', name: t('setting.highlight.name') },
+      { key: 'startCollapsed', kind: 'toggle', name: t('setting.startCollapsed.name') },
+      { key: 'framed', kind: 'toggle', name: t('setting.framed.name'), desc: t('setting.framed.desc') },
     ],
   },
   {
-    heading: 'Markdown tables of contents',
+    heading: t('heading.markdown'),
     fields: [
-      { key: 'autoRefresh', kind: 'toggle', name: 'Keep up to date while editing', desc: 'Refreshes the list two seconds after you change a heading. Never after an undo or redo, or while the cursor is inside the list.' },
-      { key: 'linkFormat', kind: 'dropdown', name: 'Link format', options: { wiki: 'Wikilinks', markdown: 'Markdown links' } },
-      { key: 'titleLine', kind: 'dropdown', name: 'Title line', options: { bold: 'Bold text', plain: 'Plain text', none: 'None' } },
-      { key: 'insertFormat', kind: 'dropdown', name: 'Format for section tables of contents', desc: 'What the section command writes: a live block or Markdown.', options: { live: 'Live block', markdown: 'Markdown' } },
+      { key: 'autoRefresh', kind: 'toggle', name: t('setting.autoRefresh.name'), desc: t('setting.autoRefresh.desc') },
+      { key: 'linkFormat', kind: 'dropdown', name: t('setting.linkFormat.name'), options: { wiki: t('choice.wiki'), markdown: t('choice.mdLinks') } },
+      { key: 'titleLine', kind: 'dropdown', name: t('setting.titleLine.name'), options: { bold: t('choice.bold'), plain: t('choice.plain'), none: t('choice.none') } },
+      { key: 'insertFormat', kind: 'dropdown', name: t('setting.insertFormat.name'), desc: t('setting.insertFormat.desc'), options: { live: t('choice.liveBlock'), markdown: t('choice.markdown') } },
     ],
   },
 ];
@@ -697,13 +698,13 @@ class InlineTOCSettingTab extends PluginSettingTab {
         else row.addDropdown((dd) => dd.addOptions(f.options).setValue(String(value)).onChange(save));
       }
     }
-    new Setting(containerEl).setName('Compatibility').setHeading();
+    new Setting(containerEl).setName(t('heading.compat')).setHeading();
     const blocked = this.plugin.blockedLanguages;
     containerEl.createDiv({
       cls: 'setting-item-description',
       text: blocked.length
-        ? `Another plugin already renders ${blocked.join(' and ')} blocks. Disable it and reload to let Inline TOC render them.`
-        : 'Inline TOC renders toc and table-of-contents code blocks.',
+        ? t('compat.blocked', { languages: blocked.join(' / ') })
+        : t('compat.ok'),
     });
     renderMore(this.containerEl, (el) => new Setting(el));
   }

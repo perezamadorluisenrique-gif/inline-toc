@@ -1,6 +1,6 @@
 {
   "name": "inline-toc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inline TOC for Obsidian - Show a live table of contents inside any note with a toc code block, or insert a plain Markdown one.",
   "main": "main.js",
   "scripts": {

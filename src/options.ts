@@ -1,5 +1,6 @@
 // Options of a table of contents: one parser for `toc` code blocks and for
 // the `<!-- inline-toc ... -->` marker comment. No `obsidian` import.
+import { t } from './i18n.ts';
 
 export type Style = 'list' | 'numbered' | 'inline';
 export type NumberFormat = '1.2' | '1.2.' | '1.';
@@ -165,52 +166,52 @@ function markerPairs(attrs: string): Pair[] {
 function apply(pairs: Pair[], defaults: TocOptions): { opts: TocOptions; notes: string[] } {
   const o: TocOptions = { ...defaults };
   const notes: string[] = [];
-  const bad = (k: string, why: string) => notes.push(`${k} ${why}`);
+  const bad = (text: string) => notes.push(text);
   for (const { key, value } of pairs) {
     const canon = ALIASES[normKey(key)];
     if (!canon) {
-      notes.push(`Ignored: ${key}`);
+      notes.push(t('option.ignored', { key }));
       continue;
     }
     if (canon === 'silent') continue;
     const bool = (): boolean | null => (value === null ? true : parseBool(value));
     if (canon === 'min' || canon === 'max') {
       const n = Number(value);
-      if (value === null || !Number.isInteger(n) || n < 0 || n > 6) bad(key, 'must be 0 to 6');
+      if (value === null || !Number.isInteger(n) || n < 0 || n > 6) bad(t('option.range', { key }));
       else o[canon] = n === 0 ? (canon === 'min' ? 1 : 6) : n;
     } else if (canon === 'levels') {
       const m = /^(\d)\s*(?:-|\.\.|–)\s*(\d)$/.exec(value ?? '') ?? /^(\d)$/.exec(value ?? '');
-      if (!m) bad(key, 'must look like 2-4');
+      if (!m) bad(t('option.levels', { key }));
       else {
         o.min = Number(m[1]);
         o.max = Number(m[2] ?? m[1]);
       }
     } else if (canon === 'style') {
       const s = STYLES[normKey(value ?? '')];
-      if (!s) bad(key, 'must be list, numbered or inline');
+      if (!s) bad(t('option.style', { key }));
       else {
         o.style = s;
         if (normKey(value ?? '') === 'nestedorderedlist') o.format = '1.';
       }
     } else if (canon === 'numbered') {
       const b = bool();
-      if (b === null) bad(key, 'must be true or false');
+      if (b === null) bad(t('option.bool', { key }));
       else o.style = b ? 'numbered' : 'list';
     } else if (canon === 'format') {
       if (value === '1.2' || value === '1.2.' || value === '1.') o.format = value;
-      else bad(key, 'must be 1.2, 1.2. or 1.');
+      else bad(t('option.format', { key }));
     } else if (canon === 'title') o.title = value ?? '';
     else if (canon === 'include' || canon === 'exclude') o[canon] = value ?? '';
     else if (canon === 'scope') {
       if (value === 'note' || value === 'section') o.scope = value;
-      else bad(key, 'must be note or section');
+      else bad(t('option.scope', { key }));
     } else if (canon === 'skipH1') {
       const b = value === 'auto' ? 'auto' : bool();
-      if (b === null) bad(key, 'must be auto, yes or no');
+      if (b === null) bad(t('option.skipH1', { key }));
       else o.skipH1 = b === 'auto' ? 'auto' : b ? 'yes' : 'no';
     } else {
       const b = bool();
-      if (b === null) bad(key, 'must be true or false');
+      if (b === null) bad(t('option.bool', { key }));
       else (o as unknown as Record<string, boolean>)[canon] = b;
     }
   }
@@ -276,6 +277,6 @@ export function compilePattern(src: string): Pattern {
     if (m) return { re: new RegExp(m[1], m[2].replace(/[gy]/g, '')) };
     return { re: new RegExp(src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
   } catch {
-    return { error: `Not a valid pattern: ${src}` };
+    return { error: t('option.badPattern', { pattern: src }) };
   }
 }

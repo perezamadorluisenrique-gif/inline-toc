@@ -4,6 +4,8 @@ One table of contents that is live while you read, plain Markdown when you publi
 
 ![A note with a live Contents block: Intro, Detail, Notes and Method, each a link](https://raw.githubusercontent.com/perezamadorluisenrique-gif/inline-toc/main/docs/screenshot.png)
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/inline-toc/issues/new/choose) with the text and what it should say.
+
 ## Why this one
 
 - **Live and clickable.** A `toc` code block builds the list from the note's headings and updates as you type. Repeated heading names go to the right heading.

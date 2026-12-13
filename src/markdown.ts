@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import { linkTarget } from './headings.ts';
 import type { Heading } from './headings.ts';
 import { numberLabel } from './layout.ts';
@@ -87,6 +88,6 @@ export function toMarkdown(
       } else out.push(`${'  '.repeat(it.depth)}- ${label}`);
     }
   }
-  if (ambiguous) warnings.push(`${ambiguous} heading${ambiguous === 1 ? '' : 's'} share a name; links go to the first.`);
+  if (ambiguous) warnings.push(t(ambiguous === 1 ? 'warning.shareName.one' : 'warning.shareName.other', { count: ambiguous }));
   return { text: out.join('\n'), warnings };
 }
